@@ -1,7 +1,7 @@
 ## 방문자 통계 집계 기준 (2026-11-29)
 - 사이트 헤더는 고유방문자가 아니라 Cloudflare `pageViews`를 표시한다. 새로고침과 같은 사용자의 반복 페이지 방문도 포함한다.
 - TODAY는 `httpRequests1hGroups.sum.pageViews`의 최근 24개 완료 UTC 시간을 합산한다. `browserMap` 하위 합계로 대체하지 않는다.
-- TOTAL은 `httpRequests1dGroups.sum.pageViews`를 2026-11-17부터 UTC 날짜별 R2 스냅샷으로 관리하고, 시작일부터 오늘까지 날짜별 값 하나씩 합산한다.
+- TOTAL은 `httpRequests1dGroups.sum.pageViews`를 2026-11-17부터 UTC 날짜별 R2 스냅샷으로 관리하고, 시작일부터 오늘까지 날짜별 값 하나씩 합산한다. R2 customMetadata에 날짜와 pageViews를 함께 저장하고 목록 페이지네이션을 끝까지 처리한다.
 - GraphQL 오류, HTTP 오류, Zone 누락/중복, 비정상·중복·범위 밖 시간 버킷, 숫자 누락은 0으로 숨기지 않고 API 오류로 처리한다.
 - TOTAL의 날짜별 R2 키는 같은 날짜 값을 덮어쓰므로 재조회가 중복 합산되지 않는다. Cloudflare가 날짜 row를 일시적으로 누락하면 기존 스냅샷을 보존하고, 기존 값이 없을 때만 0으로 초기화한다. 이후 Cloudflare row가 확인되면 해당 날짜를 갱신한다.
 - unique-IP 기준의 기존 R2 데이터는 pageViews TOTAL에 섞지 않는다. D1은 방문자 통계의 대체 저장소로 사용하지 않는다.
