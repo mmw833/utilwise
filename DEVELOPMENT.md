@@ -1,9 +1,9 @@
 ## 방문자 통계: 페이지뷰 기준 (2026-11-29)
-- 홈 헤더 TODAY는 Cloudflare GraphQL `httpRequests1hGroups.sum.pageViews`를 사용한다. UTC 기준 최근 24개 완료 UTC 시간 버킷를 조회하며, 현재 진행 중인 시간은 제외한다.
+- 홈 헤더 TODAY는 Cloudflare GraphQL `httpRequests1hGroups.sum.pageViews`를 사용한다. UTC 기준 최근 24개 완료 시간 버킷을 조회하며, 현재 진행 중인 시간은 제외한다.
 - `sum.pageViews` 전체 값을 직접 합산해 `browserMap`에 분류된 브라우저만 집계하는 누락 가능성을 제거한다. 페이지뷰는 Cloudflare가 정의한 성공한 HTML 요청이며 새로고침과 반복 방문을 포함한다.
 - GraphQL 오류, HTTP 오류, 대상 Zone 누락/중복, 잘못된 시간 버킷, 중복 시간 버킷, 잘못된 pageViews 값은 0으로 처리하지 않고 통계 API 오류로 처리한다.
-- TOTAL은 `httpRequests1dGroups.sum.pageViews`를 UTC 날짜별로 `visitor-stats/pageviews-daily/YYYY-MM-DD.json`에 저장한다. 시작일 2026-11-17부터 오늘까지 모든 날짜를 순회해 합산한다.
-- Cloudflare가 특정 날짜 row를 일시적으로 반환하지 않으면 기존 R2 스냅샷을 보존한다. 이전 스냅샷도 없으면 0으로 초기화하며, 이후 조회에서 해당 날짜 row가 나타나면 덮어써 지연된 데이터를 반영한다. 날짜별 고정 키를 사용하므로 API 반복 호출이 TOTAL을 중복 증가시키지 않는다.
+- TOTAL은 `httpRequests1dGroups.sum.pageViews`를 UTC 날짜별로 `visitor-stats/pageviews-daily/YYYY-MM-DD.json`에 저장한다. 시작일 2026-11-17부터 오늘까지 모든 날짜를 순회해 합산한다. Cloudflare 일별 조회는 보존 기간 한도에 대비해 최근 28일만 다시 요청하고, 그보다 오래된 날짜는 R2 스냅샷을 사용한다.
+- Cloudflare가 최근 28일 조회 범위에서 특정 날짜 row를 일시적으로 반환하지 않으면 기존 R2 스냅샷을 보존한다. 이전 스냅샷도 없으면 0으로 초기화하며, 이후 조회에서 해당 날짜 row가 나타나면 덮어써 지연된 데이터를 반영한다. 날짜별 고정 키를 사용하므로 API 반복 호출이 TOTAL을 중복 증가시키지 않는다.
 - 기존 unique-IP 기준 R2 데이터와 pageViews 데이터는 절대 합산하지 않는다. TOTAL은 2026-11-17 이후 누적 페이지뷰다.
 - 실제 Cloudflare 응답과 R2 저장·재조회, Build Check, Preview/운영 API를 확인하기 전에는 운영 정상화 또는 배포 완료로 보고하지 않는다.
 ## favicon 캐시 진단 및 배포
@@ -18,24 +18,7 @@
 - `app/favicon.ico/route.ts` 형태의 route handler로 favicon을 대체하지 않는다. Next.js favicon 특수 파일 규칙과 경로 충돌을 피하기 위해 정적 파일을 사용한다.
 - Preview 브라우저에서 5개 파일이 정상 표시되는 것을 확인했다. 운영 배포 후 HTTP 상태·Content-Type·파일 형식 및 홈페이지 head 링크를 재검증한다.
 
-## 2026-11-21 방문자 통계 집계 기준
-- `GET /api/analytics/visitors`는 Cloudflare GraphQL `httpRequests1dGroups`와 `uniq.uniques`를 사용한다.
-- TODAY 및 R2 날짜 키는 UTC 달력일 기준이다. UI 툴팁에서 UTC 기준을 안내한다.
-- `httpRequests1hGroups(limit: 1)`는 한 시간 그룹만 반환할 수 있으므로 하루 고유 방문자 집계에 사용하지 않는다.
-- 최초 수정 배포 후 R2의 `visitor-stats/daily/` 스냅샷을 2026-11-17부터 일별 롤업으로 1회 재보정한다. 완료 표식은 `visitor-stats/daily-rollup-backfill-v1.json`이다.
-
-## Cloudflare 방문자 통계
-- 홈 헤더 컴포넌트: `components/SiteVisitorStats.tsx`
-- 통계 API: `GET /api/analytics/visitors`
-- Cloudflare GraphQL endpoint: `https://api.cloudflare.com/client/v4/graphql`
-- Worker 런타임 환경변수: Secret `CLOUDFLARE_API_TOKEN`, 변수 `CLOUDFLARE_ZONE_ID`
-- TODAY는 한국시간 오늘 00:00부터 현재까지의 Cloudflare 고유 방문자(`uniq.uniques`)
-- 최초 API 실행 시 사용자 제공 기준값 1,260명을 TOTAL 시작값으로 기존 R2 버킷에 1회 저장
-- 이후 날짜별 TODAY 고유 방문자 수를 `visitor-stats/daily/YYYY-MM-DD.json`에 저장하고, 시작값에 날짜별 값을 더해 TOTAL 계산
-- 날짜별 저장값은 같은 날짜 키에 덮어쓰므로 같은 날 API가 여러 번 호출되어도 중복 합산하지 않음. 다른 날짜 재방문은 다시 집계됨
-- D1은 방문자 통계에 사용하지 않으며 블로그 데이터용으로 유지
-- Worker Secret/Zone ID, Analytics 권한, R2 list/get/put 권한, 실제 GraphQL 응답, 빌드 및 운영 헤더 표시를 검증한 뒤 병합
-## AI 블로그 관리 API (작업 브랜치)
+## 2026-11-21 방문자 통계 집계 기준 (이전 구현 기록, 현재 비활성)\n- 과거에는 `uniq.uniques` 고유 IP를 사용했으나, 2026-11-25 이후 페이지뷰 기준으로 변경했다. 아래 과거 기록은 현재 구현 기준이 아니다.\n## Cloudflare 방문자 통계 (이전 구현 기록, 현재 비활성)\n- 과거 D1/고유방문자 및 최초 baseline 1,260명 기반 설명은 현재 사용하지 않는다. 현재 기준은 문서 상단의 2026-11-29 페이지뷰 기준이다.\n## AI 블로그 관리 API (작업 브랜치)
 - Endpoint: `GET/POST /api/agent/blog/posts`
 - Authentication: `Authorization: Bearer <BLOG_AGENT_API_TOKEN>`
 - Cloudflare Worker Secret `BLOG_AGENT_API_TOKEN`에 최소 32자의 별도 무작위 토큰을 설정한다. `ADMIN_PASSWORD`와 재사용하지 않는다.
