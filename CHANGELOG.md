@@ -5,7 +5,7 @@
 - TOTAL은 2026-11-17부터 오늘까지 날짜별 스냅샷을 하나씩 재조정. R2 customMetadata에 날짜와 pageViews를 함께 기록하고 목록 페이지네이션으로 장기 누적 합산 비용을 낮춤. 기존 본문만 저장된 스냅샷은 조회 시 metadata 형식으로 자동 전환. 일시적인 Cloudflare row 누락 시 기존 저장값을 보존하고, 이후 데이터가 확인되면 같은 날짜 키를 갱신해 중복 없이 반영.
 - 화면 안내, 회귀 검사, AGENTS/DEVELOPMENT/PROJECT_STATUS 문서를 집계 기준에 맞게 갱신.
 - GitHub Actions scheduled workflow를 추가해 매일 06:17 UTC에 운영 API를 호출하고, 홈페이지 방문이 없어도 TOTAL의 날짜별 R2 스냅샷을 갱신. 수동 실행도 지원.
-- **검증 대기:** GitHub Actions, 프로덕션 빌드, Cloudflare 실계정 GraphQL/R2 및 운영 화면 대조. 빌드 성공만으로 실제 데이터 누락이 해결됐다고 단정하지 않음.
+- **CI 검증 완료:** GitHub Actions Build Check #934에서 사이트맵/도구 경로, 방문자 분석 회귀 검사, 도구 사용량 검사 및 Next.js production build 모두 성공. **운영 검증 대기:** Cloudflare 실계정 GraphQL/R2 데이터 대조, 운영 API·화면 확인은 별도 필요.
 
 ## 2026-11-28 — 도구 사용량 집계 누락·오분류 보완
 - `pdf-compress`를 API 온라인 도구 분류 목록에 추가해 PDF 압축 사용량이 계산기로 잘못 분류되지 않도록 수정.
