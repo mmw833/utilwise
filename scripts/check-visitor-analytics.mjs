@@ -2,6 +2,7 @@ import { readFileSync } from "node:fs";
 
 const route = readFileSync("app/api/analytics/visitors/route.ts", "utf8");
 const component = readFileSync("components/SiteVisitorStats.tsx", "utf8");
+const scheduledWorkflow = readFileSync(".github/workflows/reconcile-visitor-pageviews.yml", "utf8");
 const errors = [];
 
 if (!route.includes("httpRequests1dGroups") || !route.includes("sum { pageViews }")) {
@@ -41,6 +42,13 @@ if (
 }
 if (!route.includes("customMetadata: { date, pageViews: String(pageViews) }")) {
   errors.push("Daily snapshots must expose pageViews metadata so TOTAL can be summed without repeatedly reading every object body.");
+}
+if (
+  !scheduledWorkflow.includes('cron: "17 6 * * *"') ||
+  !scheduledWorkflow.includes("workflow_dispatch") ||
+  !scheduledWorkflow.includes("https://utilwise.kr/api/analytics/visitors")
+) {
+  errors.push("Daily visitor snapshots must be refreshed by the scheduled production API workflow.");
 }
 if (route.includes("uniq { uniques }") || route.includes("sum { visits }") || route.includes("browserMap { pageViews }")) {
   errors.push("Displayed traffic must use pageViews directly, not unique IPs, visits, or browser-family-only counts.");
