@@ -31,8 +31,16 @@ if (!route.includes("reconcileAndSumDailyPageViews") || !route.includes("dateRan
 if (!route.includes("Keep the last known value if Cloudflare temporarily omits a row")) {
   errors.push("TOTAL must preserve a previously known daily value during temporary rollup omissions.");
 }
-if (!route.includes("DAILY_PREFIX") || !route.includes("saveDailySnapshot")) {
-  errors.push("Daily page-view snapshots must remain isolated and replaceable by date.");
+if (
+  !route.includes("DAILY_PREFIX") ||
+  !route.includes("saveDailySnapshot") ||
+  !route.includes('include: ["customMetadata"]') ||
+  !route.includes("page.truncated ? page.cursor : undefined")
+) {
+  errors.push("Daily page-view snapshots must use isolated date keys, R2 metadata, and complete paginated listing.");
+}
+if (!route.includes("customMetadata: { date, pageViews: String(pageViews) }")) {
+  errors.push("Daily snapshots must expose pageViews metadata so TOTAL can be summed without repeatedly reading every object body.");
 }
 if (route.includes("uniq { uniques }") || route.includes("sum { visits }") || route.includes("browserMap { pageViews }")) {
   errors.push("Displayed traffic must use pageViews directly, not unique IPs, visits, or browser-family-only counts.");
