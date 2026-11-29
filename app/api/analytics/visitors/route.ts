@@ -290,7 +290,7 @@ export async function GET() {
         total,
         source: "cloudflare",
         metric: "pageViews",
-        window: "last-24-completed-minutes",
+        window: "last-24-hours-minute-buckets",
         totalMode: "reconciled-daily-pageviews-since-2026-11-17",
       },
       { headers: { "Cache-Control": "private, max-age=60" } },
