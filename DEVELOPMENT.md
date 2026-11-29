@@ -1,5 +1,5 @@
 ## 방문자 통계: 페이지뷰 기준 (2026-11-29)
-- 홈 헤더 TODAY는 Cloudflare GraphQL `httpRequests1mGroups.sum.pageViews`를 사용한다. UTC 기준 최근 24시간의 완료된 1분 버킷 최대 1,440개를 조회하며, 현재 진행 중인 1분은 제외한다.
+- 홈 헤더 TODAY는 Cloudflare GraphQL `httpRequests1hGroups.sum.pageViews`를 사용한다. UTC 기준 최근 24개 완료 UTC 시간 버킷를 조회하며, 현재 진행 중인 시간은 제외한다.
 - `sum.pageViews` 전체 값을 직접 합산해 `browserMap`에 분류된 브라우저만 집계하는 누락 가능성을 제거한다. 페이지뷰는 Cloudflare가 정의한 성공한 HTML 요청이며 새로고침과 반복 방문을 포함한다.
 - GraphQL 오류, HTTP 오류, 대상 Zone 누락/중복, 잘못된 시간 버킷, 중복 시간 버킷, 잘못된 pageViews 값은 0으로 처리하지 않고 통계 API 오류로 처리한다.
 - TOTAL은 `httpRequests1dGroups.sum.pageViews`를 UTC 날짜별로 `visitor-stats/pageviews-daily/YYYY-MM-DD.json`에 저장한다. 시작일 2026-11-17부터 오늘까지 모든 날짜를 순회해 합산한다.
