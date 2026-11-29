@@ -307,6 +307,9 @@ async function reconcileAndSumDailyPageViews(
     } else if (previous) {
       // Keep the last known value if Cloudflare temporarily omits a row.
       pageViews = previous.pageViews;
+      if (!previous.hasMetadata) {
+        await saveDailySnapshot(bucket, date, pageViews);
+      }
     } else {
       // Cloudflare rollups omit dates with no requests. Initialize a zero
       // snapshot; later refreshes replace it if delayed pageViews appear.
