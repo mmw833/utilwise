@@ -6,7 +6,7 @@
 - UI 안내를 1시간 버킷 기반 최근 24시간 페이지뷰로 갱신. 기존 TOTAL 시작일 및 pageViews 전용 R2 경로 유지. unique-IP 데이터와 혼합하지 않음.
 - 매일 06:17 UTC에 운영 API를 호출하는 `.github/workflows/reconcile-visitor-pageviews.yml`을 추가해 홈페이지 방문이 없는 날에도 일별 R2 스냅샷을 갱신하도록 구성. `workflow_dispatch` 수동 실행도 지원.
 - 변경 파일: `app/api/analytics/visitors/route.ts`, `components/SiteVisitorStats.tsx`, `scripts/check-visitor-analytics.mjs`, `.github/workflows/reconcile-visitor-pageviews.yml`, `AGENTS.md`, `DEVELOPMENT.md`, `CHANGELOG.md`.
-- **검증 상태:** 저장소 코드 기준 회귀 조건 11개를 정적 확인 완료. GitHub Build Check 및 Next.js production build 결과 대기. Cloudflare 실계정 시간별/일별 GraphQL 응답, R2 날짜별 값과 TOTAL 일치, Preview/운영 API 및 화면 확인은 CI와 별도로 필요. 실계정 대조 전 완전한 누락 방지 또는 운영 정상화 완료로 단정하지 않음.
+- **검증 상태:** 저장소 코드 기준 회귀 조건 12개를 정적 확인 완료. GitHub Build Check 및 Next.js production build 결과 대기. Cloudflare 실계정 시간별/일별 GraphQL 응답, R2 날짜별 값과 TOTAL 일치, Preview/운영 API 및 화면 확인은 CI와 별도로 필요. 실계정 대조 전 완전한 누락 방지 또는 운영 정상화 완료로 단정하지 않음.
 
 ## 2026-11-28 도구 사용량 집계 정확도 보완 (PR 검증 대기)
 - 코드 점검에서 신규 `pdf-compress` 도구가 API의 온라인 도구 분류 목록에서 빠져, 실행 이벤트가 `calculator`로 잘못 분류될 수 있는 문제 확인 및 수정.
