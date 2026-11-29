@@ -32,6 +32,10 @@ const HOURS_PER_DAY = 24;
 const DAILY_RECONCILE_DAYS = 28;
 const HOURLY_QUERY_LIMIT = 100;
 
+type DailySnapshot = { pageViews: number; hasMetadata: boolean };
+type R2ListObject = { key: string; customMetadata?: Record<string, string> };
+type R2ListResult = { objects: R2ListObject[]; truncated: boolean; cursor?: string };
+
 function utcDate(now: Date): string {
   return now.toISOString().slice(0, 10);
 }
@@ -225,10 +229,61 @@ async function saveDailySnapshot(
   pageViews: number,
 ): Promise<void> {
   await bucket.put(
-    `${DAILY_PREFIX}${date}.json`,
+    DAILY_PREFIX + date + ".json",
     new TextEncoder().encode(JSON.stringify({ date, pageViews })),
-    { httpMetadata: { contentType: "application/json" } },
+    {
+      httpMetadata: { contentType: "application/json" },
+      customMetadata: { date, pageViews: String(pageViews) },
+    },
   );
+}
+
+async function loadDailySnapshots(
+  bucket: ReturnType<typeof getBlogImageBucket>,
+): Promise<Map<string, DailySnapshot>> {
+  const snapshots = new Map<string, DailySnapshot>();
+  let cursor: string | undefined;
+
+  do {
+    const page: R2ListResult = await (bucket as unknown as {
+      list(options: {
+        prefix: string;
+        cursor?: string;
+        include: string[];
+      }): Promise<R2ListResult>;
+    }).list({
+      prefix: DAILY_PREFIX,
+      include: ["customMetadata"],
+      ...(cursor ? { cursor } : {}),
+    });
+
+    for (const object of page.objects) {
+      const match = object.key.match(/^visitor-stats\/pageviews-daily\/(\d{4}-\d{2}-\d{2})\.json$/);
+      if (!match) continue;
+      const date = match[1];
+      const metadata = object.customMetadata;
+      const metadataValue = metadata?.date === date ? Number(metadata.pageViews) : NaN;
+
+      if (Number.isFinite(metadataValue) && metadataValue >= 0) {
+        snapshots.set(date, { pageViews: Math.floor(metadataValue), hasMetadata: true });
+        continue;
+      }
+
+      // Migrate legacy snapshots that predate R2 custom metadata.
+      const legacy = await readJson<{ date?: string; pageViews?: number }>(bucket, object.key);
+      if (legacy?.date !== date || !Number.isFinite(legacy.pageViews) || Number(legacy.pageViews) < 0) {
+        throw new Error("A stored daily page-view snapshot is invalid.");
+      }
+      snapshots.set(date, { pageViews: Math.floor(Number(legacy.pageViews)), hasMetadata: false });
+    }
+
+    cursor = page.truncated ? page.cursor : undefined;
+    if (page.truncated && !cursor) {
+      throw new Error("R2 daily snapshot listing was truncated without a cursor.");
+    }
+  } while (cursor);
+
+  return snapshots;
 }
 
 async function reconcileAndSumDailyPageViews(
@@ -236,30 +291,27 @@ async function reconcileAndSumDailyPageViews(
   cloudflareDaily: Map<string, number>,
   today: string,
 ): Promise<number> {
+  const snapshots = await loadDailySnapshots(bucket);
   let total = 0;
+
   for (const date of dateRangeInclusive(BACKFILL_START_DATE, today)) {
-    const key = `${DAILY_PREFIX}${date}.json`;
+    const previous = snapshots.get(date);
     const freshValue = cloudflareDaily.get(date);
     let pageViews: number;
 
     if (freshValue !== undefined) {
       pageViews = freshValue;
-      await saveDailySnapshot(bucket, date, pageViews);
-    } else {
-      const previous = await readJson<{ date?: string; pageViews?: number }>(bucket, key);
-      if (
-        previous?.date === date &&
-        Number.isFinite(previous.pageViews) &&
-        Number(previous.pageViews) >= 0
-      ) {
-        // Keep the last known value if Cloudflare temporarily omits a row.
-        pageViews = Math.floor(Number(previous.pageViews));
-      } else {
-        // Cloudflare rollups omit dates with no requests. Initialize a zero
-        // snapshot; later refreshes replace it if delayed pageViews arrive.
-        pageViews = 0;
+      if (!previous || previous.pageViews !== pageViews || !previous.hasMetadata) {
         await saveDailySnapshot(bucket, date, pageViews);
       }
+    } else if (previous) {
+      // Keep the last known value if Cloudflare temporarily omits a row.
+      pageViews = previous.pageViews;
+    } else {
+      // Cloudflare rollups omit dates with no requests. Initialize a zero
+      // snapshot; later refreshes replace it if delayed pageViews appear.
+      pageViews = 0;
+      await saveDailySnapshot(bucket, date, pageViews);
     }
 
     total += pageViews;
