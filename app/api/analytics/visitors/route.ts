@@ -228,7 +228,17 @@ async function saveDailySnapshot(
   date: string,
   pageViews: number,
 ): Promise<void> {
-  await bucket.put(
+  const metadataBucket = bucket as unknown as {
+    put(
+      key: string,
+      value: Uint8Array,
+      options: {
+        httpMetadata: { contentType: string };
+        customMetadata: Record<string, string>;
+      },
+    ): Promise<unknown>;
+  };
+  await metadataBucket.put(
     DAILY_PREFIX + date + ".json",
     new TextEncoder().encode(JSON.stringify({ date, pageViews })),
     {
