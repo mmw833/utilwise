@@ -4,6 +4,7 @@
 - Cloudflare 응답의 HTTP/GraphQL 오류, Zone 누락/중복, 비정상 값, 중복·범위 밖·시간 정렬 오류를 검사하고 오류 시 잘못된 숫자 대신 503 반환.
 - TOTAL은 2026-11-17부터 오늘까지 날짜별 스냅샷을 하나씩 재조정. R2 customMetadata에 날짜와 pageViews를 함께 기록하고 목록 페이지네이션으로 장기 누적 합산 비용을 낮춤. 기존 본문만 저장된 스냅샷은 조회 시 metadata 형식으로 자동 전환. 일시적인 Cloudflare row 누락 시 기존 저장값을 보존하고, 이후 데이터가 확인되면 같은 날짜 키를 갱신해 중복 없이 반영.
 - 화면 안내, 회귀 검사, AGENTS/DEVELOPMENT/PROJECT_STATUS 문서를 집계 기준에 맞게 갱신.
+- GitHub Actions scheduled workflow를 추가해 매일 06:17 UTC에 운영 API를 호출하고, 홈페이지 방문이 없어도 TOTAL의 날짜별 R2 스냅샷을 갱신. 수동 실행도 지원.
 - **검증 대기:** GitHub Actions, 프로덕션 빌드, Cloudflare 실계정 GraphQL/R2 및 운영 화면 대조. 빌드 성공만으로 실제 데이터 누락이 해결됐다고 단정하지 않음.
 
 ## 2026-11-28 — 도구 사용량 집계 누락·오분류 보완
