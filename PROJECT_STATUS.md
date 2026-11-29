@@ -1,3 +1,12 @@
+## 2026-11-29 방문자 TODAY/TOTAL 페이지뷰 누락 방지 (PR 검증 중)
+- 원인: 기존 TODAY는 `httpRequests1hGroups.sum.browserMap.pageViews`만 브라우저별 합산해 Cloudflare 전체 `pageViews`와 차이가 날 수 있었고, 1시간 단위 집계라 시간 경계와 데이터 지연에 더 둔감했음.
+- 수정: TODAY를 `httpRequests1mGroups.sum.pageViews`로 변경해 UTC 기준 최근 24시간의 완료된 1분 버킷 최대 1,440개를 직접 합산. 브라우저 분류 여부에 따른 누락을 방지하고 현재 진행 중인 1분만 제외.
+- 응답 검증: Cloudflare GraphQL 오류, HTTP 오류, Zone 결과 누락/중복, 잘못된 pageViews, 시간 범위 밖/중복/분 정렬 오류를 검출하고 오류 시 숫자 대신 API 503으로 처리.
+- TOTAL: 2026-11-17부터 오늘까지 모든 UTC 날짜를 순회해 R2 날짜별 스냅샷을 합산. Cloudflare가 특정 날짜 row를 일시 누락하면 기존 스냅샷을 보존하며, 최초 누락 날짜는 0으로 초기화한 뒤 지연 row가 나타나면 덮어써 보정. 날짜별 키를 사용해 반복 조회 중복 합산 방지.
+- UI 안내를 1분 버킷 기반 최근 24시간 페이지뷰로 갱신. 기존 TOTAL 시작일 및 pageViews 전용 R2 경로 유지. unique-IP 데이터와 혼합하지 않음.
+- 변경 파일: `app/api/analytics/visitors/route.ts`, `components/SiteVisitorStats.tsx`, `scripts/check-visitor-analytics.mjs`, `AGENTS.md`, `DEVELOPMENT.md`, `CHANGELOG.md`.
+- **검증 대기:** GitHub Build Check, visitor analytics 회귀 검사, Next.js production build, Cloudflare 실계정 1분/일별 GraphQL 응답, R2 날짜별 값과 TOTAL 일치, Preview/운영 API 및 화면 확인. 실계정 대조 전 완전한 누락 방지 또는 운영 정상화 완료로 단정하지 않음.
+
 ## 2026-11-28 도구 사용량 집계 정확도 보완 (PR 검증 대기)
 - 코드 점검에서 신규 `pdf-compress` 도구가 API의 온라인 도구 분류 목록에서 빠져, 실행 이벤트가 `calculator`로 잘못 분류될 수 있는 문제 확인 및 수정.
 - QR 코드 생성기는 실제 QR 이미지 생성 성공 시점이 아니라 다운로드 링크 클릭 시점에만 기록하던 문제를 수정. 생성 성공 후 700ms 입력 안정화 시 1회 기록하고, 입력이 계속 바뀌면 이전 예약을 취소해 키 입력마다 중복 집계되지 않도록 보완. 다운로드 클릭 중복 기록 제거.
