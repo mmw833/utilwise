@@ -10,7 +10,7 @@ type DailyAnalyticsGroup = {
   dimensions?: { date?: string };
   sum?: { pageViews?: number };
 };
-type MinuteAnalyticsGroup = {
+type HourlyAnalyticsGroup = {
   dimensions?: { datetime?: string };
   sum?: { pageViews?: number };
 };
@@ -19,7 +19,7 @@ type CloudflareAnalyticsResponse = {
     viewer?: {
       zones?: Array<{
         dailyPageViews?: DailyAnalyticsGroup[];
-        minutePageViews?: MinuteAnalyticsGroup[];
+        hourlyPageViews?: HourlyAnalyticsGroup[];
       }>;
     };
   };
@@ -28,11 +28,19 @@ type CloudflareAnalyticsResponse = {
 
 const DAILY_PREFIX = "visitor-stats/pageviews-daily/";
 const BACKFILL_START_DATE = "2026-11-17";
-const MINUTES_PER_DAY = 24 * 60;
-const MINUTE_QUERY_LIMIT = MINUTES_PER_DAY + 60;
+const HOURS_PER_DAY = 24;
+const DAILY_RECONCILE_DAYS = 28;
+const HOURLY_QUERY_LIMIT = 100;
 
 function utcDate(now: Date): string {
   return now.toISOString().slice(0, 10);
+}
+
+function dailyReconcileStartDate(today: string): string {
+  const start = new Date(`${today}T00:00:00.000Z`);
+  start.setUTCDate(start.getUTCDate() - (DAILY_RECONCILE_DAYS - 1));
+  const candidate = utcDate(start);
+  return candidate < BACKFILL_START_DATE ? BACKFILL_START_DATE : candidate;
 }
 
 function nextUtcDate(date: string): string {
@@ -146,26 +154,26 @@ async function queryDailyPageViews(
 }
 
 /**
- * Query 1,440 complete one-minute buckets. Unlike browserMap, sum.pageViews
- * includes all successful HTML page requests represented by Cloudflare's
- * pageViews metric, not only requests grouped under recognized browser families.
+ * Query the last 24 complete UTC hour buckets using Cloudflare's total pageViews
+ * field. Do not sum browserMap: requests that are not assigned a browser family
+ * can otherwise be omitted from the displayed total.
  */
 async function queryLast24HoursPageViews(
   apiToken: string,
   zoneId: string,
   now: Date,
 ): Promise<number> {
-  const completedMinute = new Date(now);
-  completedMinute.setUTCSeconds(0, 0);
-  const end = completedMinute.toISOString();
-  const start = new Date(completedMinute.getTime() - 24 * 60 * 60 * 1000).toISOString();
+  const completedHour = new Date(now);
+  completedHour.setUTCMinutes(0, 0, 0);
+  const end = completedHour.toISOString();
+  const start = new Date(completedHour.getTime() - HOURS_PER_DAY * 60 * 60 * 1000).toISOString();
 
   const query = `
     query SiteLast24HoursPageViews($zoneTag: String!, $start: Time!, $end: Time!) {
       viewer {
         zones(filter: { zoneTag: $zoneTag }) {
-          minutePageViews: httpRequests1mGroups(
-            limit: ${MINUTE_QUERY_LIMIT}
+          hourlyPageViews: httpRequests1hGroups(
+            limit: ${HOURLY_QUERY_LIMIT}
             filter: { datetime_geq: $start, datetime_lt: $end }
             orderBy: [datetime_ASC]
           ) {
@@ -177,35 +185,35 @@ async function queryLast24HoursPageViews(
     }
   `;
 
-  const zone = await queryCloudflare<{ minutePageViews?: MinuteAnalyticsGroup[] }>(
+  const zone = await queryCloudflare<{ hourlyPageViews?: HourlyAnalyticsGroup[] }>(
     apiToken,
     query,
     { zoneTag: zoneId, start, end },
   );
-  const rows = zone.minutePageViews;
-  if (!Array.isArray(rows) || rows.length > MINUTE_QUERY_LIMIT) {
-    throw new Error("Cloudflare returned incomplete minute-level page-view data.");
+  const rows = zone.hourlyPageViews;
+  if (!Array.isArray(rows) || rows.length > HOURS_PER_DAY) {
+    throw new Error("Cloudflare returned incomplete hourly page-view data.");
   }
 
-  const seenMinutes = new Set<string>();
+  const seenHours = new Set<string>();
   let total = 0;
   for (const row of rows) {
     const datetime = row.dimensions?.datetime;
     const pageViews = row.sum?.pageViews;
     if (!datetime || !Number.isFinite(pageViews)) {
-      throw new Error("Cloudflare returned an invalid minute-level page-view row.");
+      throw new Error("Cloudflare returned an invalid hourly page-view row.");
     }
     const timestamp = Date.parse(datetime);
     if (
       !Number.isFinite(timestamp) ||
-      timestamp < completedMinute.getTime() - 24 * 60 * 60 * 1000 ||
-      timestamp >= completedMinute.getTime() ||
-      timestamp % 60000 !== 0 ||
-      seenMinutes.has(datetime)
+      timestamp < completedHour.getTime() - HOURS_PER_DAY * 60 * 60 * 1000 ||
+      timestamp >= completedHour.getTime() ||
+      timestamp % (60 * 60 * 1000) !== 0 ||
+      seenHours.has(datetime)
     ) {
-      throw new Error("Cloudflare returned an out-of-range or duplicate minute bucket.");
+      throw new Error("Cloudflare returned an out-of-range or duplicate hourly bucket.");
     }
-    seenMinutes.add(datetime);
+    seenHours.add(datetime);
     total += Math.max(0, Math.floor(Number(pageViews)));
   }
   return total;
@@ -276,7 +284,7 @@ export async function GET() {
       queryDailyPageViews(
         config.apiToken,
         config.zoneId,
-        BACKFILL_START_DATE,
+        dailyReconcileStartDate(today),
         nextUtcDate(today),
       ),
       queryLast24HoursPageViews(config.apiToken, config.zoneId, now),
@@ -290,7 +298,7 @@ export async function GET() {
         total,
         source: "cloudflare",
         metric: "pageViews",
-        window: "last-24-hours-minute-buckets",
+        window: "last-24-completed-hours",
         totalMode: "reconciled-daily-pageviews-since-2026-11-17",
       },
       { headers: { "Cache-Control": "private, max-age=60" } },
