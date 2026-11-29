@@ -1,5 +1,5 @@
 ## 2026-11-29 — 방문자 TODAY/TOTAL 페이지뷰 집계 누락 방지
-- TODAY 집계를 시간별 `browserMap.pageViews` 합산에서 분 단위 `httpRequests1hGroups.sum.pageViews` 직접 합산으로 변경. UTC 기준 최근 24시간의 완료된 UTC 1시간 버킷 24개를 사용하고 현재 진행 중인 시간은 제외.
+- TODAY 집계를 시간별 `browserMap.pageViews` 합산에서 시간별 `httpRequests1hGroups.sum.pageViews` 직접 합산으로 변경. UTC 기준 최근 24시간의 완료된 UTC 1시간 버킷 24개를 사용하고 현재 진행 중인 시간은 제외.
 - 전체 pageViews 필드를 사용해 브라우저 유형 매핑에 포함되지 않은 요청의 페이지뷰가 빠질 가능성을 제거.
 - Cloudflare 응답의 HTTP/GraphQL 오류, Zone 누락/중복, 비정상 값, 중복·범위 밖·시간 정렬 오류를 검사하고 오류 시 잘못된 숫자 대신 503 반환.
 - TOTAL은 2026-11-17부터 오늘까지 날짜별 스냅샷을 하나씩 재조정. 일시적인 Cloudflare row 누락 시 기존 저장값을 보존하고, 이후 데이터가 확인되면 같은 날짜 키를 갱신해 중복 없이 반영.
