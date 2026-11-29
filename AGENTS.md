@@ -1,21 +1,13 @@
-## 방문자 통계 집계 기준 (2026-11-25)
-- 사이트 헤더의 방문 통계는 고유 IP보다 페이지뷰를 우선한다. 같은 사용자의 새로고침과 반복 페이지 방문도 집계에 포함한다.
-- `24H`는 Cloudflare 시간별 `sum.browserMap.pageViews`를 브라우저별로 합산한 최근 24개 완료 UTC 시간이다. `TOTAL`은 UTC 일별 `sum.pageViews`를 2026-11-17부터 누적한다.
-- 페이지뷰는 HTML 페이지 요청 기준이며 정적 리소스 요청을 방문으로 과대 집계하지 않는다.
-- 기존 unique-IP 누적 데이터와 pageViews를 같은 저장 키 또는 합계에 섞지 않는다. 페이지뷰 TOTAL의 시작 기준일은 2026-11-17로 명시한다.
-- GraphQL 실제 응답과 R2 보정, 빌드/Preview 검증 전에는 완료 또는 배포 성공으로 보고하지 않는다.
+## 방문자 통계 집계 기준 (2026-11-29)
+- 사이트 헤더는 고유방문자가 아니라 Cloudflare `pageViews`를 표시한다. 새로고침과 같은 사용자의 반복 페이지 방문도 포함한다.
+- TODAY는 `httpRequests1hGroups.sum.pageViews`의 최근 24개 완료 UTC 시간을 합산한다. `browserMap` 하위 합계로 대체하지 않는다.
+- TOTAL은 `httpRequests1dGroups.sum.pageViews`를 2026-11-17부터 UTC 날짜별 R2 스냅샷으로 관리하고, 시작일부터 오늘까지 날짜별 값 하나씩 합산한다. R2 customMetadata에 날짜와 pageViews를 함께 저장하고 목록 페이지네이션을 끝까지 처리한다. GitHub Actions가 매일 06:17 UTC에 통계 API를 호출해 홈페이지 방문이 없어도 일별 스냅샷을 갱신한다.
+- GraphQL 오류, HTTP 오류, Zone 누락/중복, 비정상·중복·범위 밖 시간 버킷, 숫자 누락은 0으로 숨기지 않고 API 오류로 처리한다.
+- TOTAL의 날짜별 R2 키는 같은 날짜 값을 덮어쓰므로 재조회가 중복 합산되지 않는다. Cloudflare가 날짜 row를 일시적으로 누락하면 기존 스냅샷을 보존하고, 기존 값이 없을 때만 0으로 초기화한다. 이후 Cloudflare row가 확인되면 해당 날짜를 갱신한다.
+- unique-IP 기준의 기존 R2 데이터는 pageViews TOTAL에 섞지 않는다. D1은 방문자 통계의 대체 저장소로 사용하지 않는다.
+- Cloudflare API 토큰은 Worker Secret으로만 저장하고 클라이언트 코드, GitHub 파일, 로그, 채팅에 기록하지 않는다.
+- 실계정 GraphQL 응답, R2 저장·재조회, 빌드/Preview/운영 화면 검증 전에는 통계 정상화 또는 배포 완료로 보고하지 않는다.
 
-## 방문자 통계 원칙
-- 홈 헤더 TODAY/TOTAL은 Cloudflare Analytics 데이터만 사용한다. D1 방문자 수를 조회·합산·대체 데이터로 사용하지 않는다.
-- 기존 고유 IP 기준 통계 정책은 폐기했다. 현재 홈 통계는 `pageViews`를 사용하며 새로고침과 같은 사용자의 반복 페이지 방문을 포함한다.
-- 시간별 통계는 `httpRequests1hGroups.sum.browserMap.pageViews`를 브라우저별로 합산한다. `datetime` 기준 UTC 24개 완료 시간만 포함하고 현재 진행 중인 시간 버킷은 제외한다.
-- TOTAL은 2026-11-17부터 `httpRequests1dGroups.sum.pageViews`를 UTC 날짜별로 R2에 저장해 합산한다. 기존 unique-IP 시작값 1,260은 새 pageViews 합계에 포함하지 않는다.
-- pageViews 전용 R2 키 공간을 사용하고 API 갱신 때마다 2026-11-17부터 현재 UTC 날짜까지의 일별 Cloudflare 롤업을 다시 조회해 반환된 날짜 스냅샷을 재조정한다. 일시적인 row 누락을 0으로 영구 확정하는 1회성 backfill 방식은 사용하지 않는다.
-- 같은 날짜의 집계값은 날짜 키에 덮어써 API 반복 호출로 이중 합산되지 않게 한다. TOTAL은 R2 날짜별 pageViews 스냅샷의 합계이며 평생 고유 인원 수로 표현하지 않는다.
-- 현재 UTC 날짜의 일별 row가 Cloudflare에서 반환되지 않으면 불완전한 TOTAL을 노출하지 않고 통계 오류로 처리한다.
-- 방문자 집계 저장은 기존 R2 버킷을 사용하며 D1은 방문자 통계에 사용하지 않는다. D1 자체는 블로그 등 기존 기능을 위해 유지한다.
-- Cloudflare API 토큰은 Worker Secret으로만 저장하고 클라이언트 코드, GitHub 파일, 로그, 채팅에 기록하지 않는다. Zone ID도 환경변수로 관리한다.
-- Cloudflare 설정 누락/API 오류 시 숫자 대신 — 표시. 빌드 성공과 별도로 실계정 API 응답, R2 backfill, Preview/운영 화면을 확인하기 전 기능 검증 완료로 보고하지 않는다.
 
 
 ## AI 블로그 관리 API 보안

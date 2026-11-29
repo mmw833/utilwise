@@ -1,0 +1,41 @@
+name: Reconcile visitor pageviews
+
+on:
+  schedule:
+    - cron: "17 6 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  reconcile:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Refresh Cloudflare page-view snapshots
+        env:
+          VISITOR_STATS_URL: https://utilwise.kr/api/analytics/visitors
+        run: |
+          response="$(curl --fail --silent --show-error --retry 3 --retry-all-errors --retry-delay 20 --max-time 45 "$VISITOR_STATS_URL")"
+          printf '%s' "$response" | node -e '
+            let body = "";
+            process.stdin.setEncoding("utf8");
+            process.stdin.on("data", (chunk) => { body += chunk; });
+            process.stdin.on("end", () => {
+              const data = JSON.parse(body);
+              if (
+                data.source !== "cloudflare" ||
+                data.metric !== "pageViews" ||
+                !Number.isFinite(data.last24Hours) ||
+                !Number.isFinite(data.total) ||
+                data.last24Hours < 0 ||
+                data.total < 0
+              ) {
+                console.error("Visitor analytics returned an invalid response.");
+                process.exit(1);
+              }
+              console.log("Visitor page-view snapshots reconciled successfully.");
+              console.log("TODAY pageViews:", data.last24Hours);
+              console.log("TOTAL pageViews:", data.total);
+            });
+          '

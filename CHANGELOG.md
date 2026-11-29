@@ -1,3 +1,12 @@
+## 2026-11-29 — 방문자 TODAY/TOTAL 페이지뷰 집계 누락 방지
+- TODAY 집계를 시간별 `browserMap.pageViews` 합산에서 시간별 `httpRequests1hGroups.sum.pageViews` 직접 합산으로 변경. UTC 기준 최근 24시간의 완료된 UTC 1시간 버킷 24개를 사용하고 현재 진행 중인 시간은 제외.
+- 전체 pageViews 필드를 사용해 브라우저 유형 매핑에 포함되지 않은 요청의 페이지뷰가 빠질 가능성을 제거.
+- Cloudflare 응답의 HTTP/GraphQL 오류, Zone 누락/중복, 비정상 값, 중복·범위 밖·시간 정렬 오류를 검사하고 오류 시 잘못된 숫자 대신 503 반환.
+- TOTAL은 2026-11-17부터 오늘까지 날짜별 스냅샷을 하나씩 재조정. R2 customMetadata에 날짜와 pageViews를 함께 기록하고 목록 페이지네이션으로 장기 누적 합산 비용을 낮춤. 기존 본문만 저장된 스냅샷은 조회 시 metadata 형식으로 자동 전환. 일시적인 Cloudflare row 누락 시 기존 저장값을 보존하고, 이후 데이터가 확인되면 같은 날짜 키를 갱신해 중복 없이 반영.
+- 화면 안내, 회귀 검사, AGENTS/DEVELOPMENT/PROJECT_STATUS 문서를 집계 기준에 맞게 갱신.
+- GitHub Actions scheduled workflow를 추가해 매일 06:17 UTC에 운영 API를 호출하고, 홈페이지 방문이 없어도 TOTAL의 날짜별 R2 스냅샷을 갱신. 수동 실행도 지원.
+- **CI 검증 완료:** GitHub Actions Build Check #934에서 사이트맵/도구 경로, 방문자 분석 회귀 검사, 도구 사용량 검사 및 Next.js production build 모두 성공. **운영 검증 대기:** Cloudflare 실계정 GraphQL/R2 데이터 대조, 운영 API·화면 확인은 별도 필요.
+
 ## 2026-11-28 — 도구 사용량 집계 누락·오분류 보완
 - `pdf-compress`를 API 온라인 도구 분류 목록에 추가해 PDF 압축 사용량이 계산기로 잘못 분류되지 않도록 수정.
 - QR 코드 사용량 기록 시점을 다운로드 클릭에서 QR 이미지 생성 성공으로 변경. QR 미리보기만 생성하고 다운로드하지 않은 이용도 집계하며 다운로드 클릭으로 인한 중복 기록을 방지. 입력 중 자동 재생성되는 QR 특성을 고려해 성공 후 700ms 디바운스하고, 후속 입력 시 이전 집계를 취소해 한 번의 입력 과정이 여러 회로 부풀려지지 않도록 보완.
