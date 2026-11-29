@@ -7,23 +7,26 @@ const errors = [];
 if (!route.includes("httpRequests1dGroups") || !route.includes("sum { pageViews }")) {
   errors.push("TOTAL must use Cloudflare daily pageViews, not unique IPs or visits.");
 }
-if (!route.includes("httpRequests1mGroups") || !route.includes("sum { pageViews }")) {
-  errors.push("TODAY must use minute-level total pageViews, not browserMap-only counts.");
+if (!route.includes("httpRequests1hGroups") || !route.includes("sum { pageViews }")) {
+  errors.push("TODAY must use total hourly pageViews, not browserMap-only counts.");
 }
-if (!route.includes("MINUTES_PER_DAY = 24 * 60") || !route.includes("MINUTE_QUERY_LIMIT = MINUTES_PER_DAY + 60")) {
-  errors.push("The rolling window must query enough minute buckets to cover 24 complete hours.");
+if (!route.includes("HOURS_PER_DAY = 24") || !route.includes("HOURLY_QUERY_LIMIT = 100")) {
+  errors.push("TODAY must query the last 24 complete hourly buckets with a safe result limit.");
 }
 if (!route.includes("datetime_geq: $start") || !route.includes("datetime_lt: $end")) {
   errors.push("The rolling 24-hour query must use an explicit bounded time range.");
 }
-if (!route.includes("timestamp % 60000 !== 0") || !route.includes("seenMinutes.has(datetime)")) {
-  errors.push("Minute buckets must be validated for alignment, range, and duplicates.");
+if (!route.includes("timestamp % (60 * 60 * 1000) !== 0") || !route.includes("seenHours.has(datetime)")) {
+  errors.push("Hourly buckets must be validated for alignment, range, and duplicates.");
 }
 if (!route.includes("zones.length !== 1") || !route.includes("result.errors?.length")) {
   errors.push("Cloudflare GraphQL errors and missing/ambiguous zone responses must fail closed.");
 }
+if (!route.includes("DAILY_RECONCILE_DAYS = 28") || !route.includes("dailyReconcileStartDate(today)")) {
+  errors.push("TOTAL refreshes must stay inside a rolling 28-day Cloudflare query window.");
+}
 if (!route.includes("reconcileAndSumDailyPageViews") || !route.includes("dateRangeInclusive(BACKFILL_START_DATE, today)")) {
-  errors.push("TOTAL must reconcile every calendar date from the start date through today.");
+  errors.push("TOTAL must reconcile every stored calendar date from the start date through today.");
 }
 if (!route.includes("Keep the last known value if Cloudflare temporarily omits a row")) {
   errors.push("TOTAL must preserve a previously known daily value during temporary rollup omissions.");
@@ -38,9 +41,9 @@ if (
   !component.includes("last24Hours") ||
   !component.includes("Reloads and repeat visits are counted") ||
   !component.includes(">TODAY<") ||
-  !component.includes("one-minute buckets")
+  !component.includes("last 24 complete UTC hours")
 ) {
-  errors.push("The homepage must retain the TODAY label and explain complete-minute page-view counting.");
+  errors.push("The homepage must retain the TODAY label and explain complete-hour page-view counting.");
 }
 
 if (errors.length) {
@@ -49,4 +52,4 @@ if (errors.length) {
   process.exit(1);
 }
 
-console.log("Visitor analytics check passed: 24-hour minute pageViews, validated Cloudflare responses, date-complete TOTAL snapshots, and repeat counting.");
+console.log("Visitor analytics check passed: total hourly pageViews, validated Cloudflare responses, rolling daily reconciliation, and repeat counting.");
