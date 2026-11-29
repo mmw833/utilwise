@@ -42,7 +42,7 @@ export default function SiteVisitorStats() {
     <div
       className="site-visitor-stats"
       aria-label="Site visitors"
-      title="TODAY: Cloudflare page views from the last 24 complete UTC hours, measured in one-minute buckets. The current partial minute is excluded. Reloads and repeat visits are counted. TOTAL: reconciled daily page views accumulated since 2026-11-17."
+      title="TODAY: Cloudflare page views from the last 24 complete UTC hours. The current partial hour is excluded. Reloads and repeat visits are counted. TOTAL: reconciled daily page views accumulated since 2026-11-17."
     >
       <span><span className="site-visitor-label">TODAY</span> <strong>{stats ? stats.last24Hours.toLocaleString() : "—"}</strong></span>
       <span><span className="site-visitor-label">TOTAL</span> <strong>{stats ? stats.total.toLocaleString() : "—"}</strong></span>
