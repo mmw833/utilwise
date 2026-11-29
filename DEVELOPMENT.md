@@ -3,7 +3,7 @@
 - `sum.pageViews` 전체 값을 직접 합산해 `browserMap`에 분류된 브라우저만 집계하는 누락 가능성을 제거한다. 페이지뷰는 Cloudflare가 정의한 성공한 HTML 요청이며 새로고침과 반복 방문을 포함한다.
 - GraphQL 오류, HTTP 오류, 대상 Zone 누락/중복, 잘못된 시간 버킷, 중복 시간 버킷, 잘못된 pageViews 값은 0으로 처리하지 않고 통계 API 오류로 처리한다.
 - TOTAL은 `httpRequests1dGroups.sum.pageViews`를 UTC 날짜별로 `visitor-stats/pageviews-daily/YYYY-MM-DD.json`에 저장한다. 시작일 2026-11-17부터 오늘까지 모든 날짜를 순회해 합산한다. Cloudflare 일별 조회는 보존 기간 한도에 대비해 최근 28일만 다시 요청하고, 그보다 오래된 날짜는 R2 스냅샷을 사용한다.
-- Cloudflare가 최근 28일 조회 범위에서 특정 날짜 row를 일시적으로 반환하지 않으면 기존 R2 스냅샷을 보존한다. 이전 스냅샷도 없으면 0으로 초기화하며, 이후 조회에서 해당 날짜 row가 나타나면 덮어써 지연된 데이터를 반영한다. 날짜별 고정 키를 사용하므로 API 반복 호출이 TOTAL을 중복 증가시키지 않는다. R2 객체의 customMetadata에도 날짜와 pageViews를 기록하고, 목록은 cursor 기반으로 끝까지 읽어 누적 날짜가 늘어도 매번 모든 객체 본문을 내려받지 않는다. 이전 형식의 객체는 첫 조회 시 metadata를 보강한다.
+- Cloudflare가 최근 28일 조회 범위에서 특정 날짜 row를 일시적으로 반환하지 않으면 기존 R2 스냅샷을 보존한다. 이전 스냅샷도 없으면 0으로 초기화하며, 이후 조회에서 해당 날짜 row가 나타나면 덮어써 지연된 데이터를 반영한다. 날짜별 고정 키를 사용하므로 API 반복 호출이 TOTAL을 중복 증가시키지 않는다. `.github/workflows/reconcile-visitor-pageviews.yml`이 매일 06:17 UTC에 운영 통계 API를 호출해 R2 날짜별 스냅샷을 갱신하므로 홈페이지 방문 여부에 의존하지 않는다. GitHub Actions의 `workflow_dispatch`로 수동 실행도 가능하다. R2 객체의 customMetadata에도 날짜와 pageViews를 기록하고, 목록은 cursor 기반으로 끝까지 읽어 누적 날짜가 늘어도 매번 모든 객체 본문을 내려받지 않는다. 이전 형식의 객체는 첫 조회 시 metadata를 보강한다.
 - 기존 unique-IP 기준 R2 데이터와 pageViews 데이터는 절대 합산하지 않는다. TOTAL은 2026-11-17 이후 누적 페이지뷰다.
 - 실제 Cloudflare 응답과 R2 저장·재조회, Build Check, Preview/운영 API를 확인하기 전에는 운영 정상화 또는 배포 완료로 보고하지 않는다.
 ## favicon 캐시 진단 및 배포
