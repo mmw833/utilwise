@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import "./globals.css";
 import BlogVisitorTracker from "@/components/BlogVisitorTracker";
+import Script from "next/script";
 
 const siteUrl = "https://utilwise.kr";
 
@@ -42,5 +43,5 @@ export const metadata: Metadata = {
 };
 
 export default function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {
-  return <html lang="ko"><body><BlogVisitorTracker />{children}</body></html>;
+  return <html lang="ko"><head><Script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-4474701368810632" crossOrigin="anonymous" strategy="beforeInteractive" /></head><body><BlogVisitorTracker />{children}</body></html>;
 }
