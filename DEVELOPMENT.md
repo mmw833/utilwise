@@ -800,3 +800,13 @@ npx wrangler secret put ADMIN_SESSION_SECRET
 - Google에서 발급한 AdSense 스크립트는 `app/layout.tsx`의 루트 공통 `<head>`에 한 번만 등록한다.
 - 현재 등록 코드의 게시자 ID는 `ca-pub-4474701368810632`이며 `next/script`의 `beforeInteractive` 전략을 사용한다.
 - 개별 페이지에 중복 삽입하지 않는다. 변경 후 빌드, 실제 페이지 소스의 `<head>` 내 스크립트 존재, Cloudflare 운영 배포를 확인한다.
+
+## 도구 사용량 이벤트 전송 안정성 (2026-12-13)
+
+- 클라이언트 추적 함수는 `lib/analytics/tool-usage.ts`에서 관리한다.
+- 이벤트 메타데이터는 localStorage 대기열(`uw-tool-usage-pending-v1`)에 먼저 보관하고 POST 성공 응답을 받은 뒤 제거한다.
+- 네트워크 복구(`online`), 페이지 재진입(`pageshow`), 탭 재활성화(`visibilitychange`) 시 대기열을 재전송한다. 페이지 이탈에는 sendBeacon을 보조로 사용하며, 서버의 `INSERT OR IGNORE`와 event UUID로 중복 저장을 막는다.
+- 브라우저 저장소가 비활성화된 경우 즉시 fetch 전송을 시도한다. 브라우저 종료/네트워크 완전 단절까지 100% 보장하는 것은 아니므로 Preview/운영에서 재전송 동작을 확인해야 한다.
+- 한국어 공통 계산기는 `CalculatorShell` 내부 클릭·입력·blur·pagehide, 영어 계산기는 입력·클릭·blur·pagehide에서 페이지당 첫 사용 이벤트를 기록한다.
+- 개인정보 최소화 원칙 유지: 답변, 계산 입력값, 결과값, IP, 쿠키 및 방문자 ID를 저장하지 않는다.
+- 검증 명령: `npm run check:tool-usage-analytics`, `npm run build`.
