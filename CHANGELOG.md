@@ -1,3 +1,8 @@
+## 2026-12-13 AdSense 코드 재등록
+- `app/layout.tsx`의 공통 `<head>`에 사용자가 제공한 Google AdSense 스크립트를 다시 등록.
+- `next/script`의 `beforeInteractive` 전략으로 전체 페이지에 공통 적용하고 기존 Naver 인증/SEO 설정은 유지.
+- CI 및 Cloudflare 운영 배포 검증 대기.
+
 ## 2026-12-13 기존 Google AdSense 태그 제거
 - `app/layout.tsx`의 기존 `adsbygoogle.js` 스크립트 로드 및 `next/script` import를 제거.
 - Naver 사이트 인증, SEO 메타데이터, 공통 레이아웃 및 방문자 추적 기능은 유지.
