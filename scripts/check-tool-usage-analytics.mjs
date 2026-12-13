@@ -32,3 +32,8 @@ const qr=readFileSync(join(process.cwd(),"components/QRCodeGenerator.tsx"),"utf8
 if(!qr.includes('.then(data => { if(active) { setImage(data); trackingTimer = setTimeout(()=>trackToolUsage("qr-code-generator","online-tool","run",lang),700); } })')||!qr.includes("if(trackingTimer) clearTimeout(trackingTimer)")||qr.includes("onClick={()=>trackToolUsage(\"qr-code-generator\""))throw new Error("QR usage must be debounced after successful generation and cancelled when input changes.");
 for(const [path,id] of online){const source=readFileSync(join(process.cwd(),path),"utf8");if(!source.includes("trackToolUsage")||!source.includes(id))throw new Error(`Missing online-tool tracking: ${path}`);}
 console.log("Tool usage analytics structure, calculators, personality tests, and online-tool tracking checks passed.");
+
+const tracker=readFileSync(join(process.cwd(),"lib/analytics/tool-usage.ts"),"utf8");
+for(const token of ["uw-tool-usage-pending-v1","localStorage","pageshow","pagehide","sendBeacon","keepalive","if(!writeQueue(queue))"])if(!tracker.includes(token))throw new Error(`Reliable event delivery missing: ${token}`);
+if(!ko.includes("onClickCapture={()=>usage.commit()}")||!ko.includes("pagehide")||!en.includes("onClickCapture={commit}")||!en.includes("pagehide"))throw new Error("Calculator click/blur/page-exit tracking is incomplete.");
+console.log("Reliable queued delivery and calculator interaction capture checks passed.");
