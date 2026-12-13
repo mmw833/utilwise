@@ -1,7 +1,7 @@
 "use client";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { createContext, useContext, useMemo, useRef, useState } from "react";
+import { createContext, useContext, useEffect, useMemo, useRef, useState } from "react";
 import { trackToolUsage } from "@/lib/analytics/tool-usage";
 
 const CalculatorUsageContext=createContext<{changed:()=>void;commit:()=>void}|null>(null);
@@ -130,8 +130,10 @@ export function CalculatorShell({title,desc,children}:{title:string,desc:string,
  const toolId=pathname.split("/").filter(Boolean)[0]||"";
  const recorded=useRef(false);
  const timer=useRef<ReturnType<typeof setTimeout>|null>(null);
- const schedule=()=>{if(recorded.current)return;if(timer.current)clearTimeout(timer.current);timer.current=setTimeout(()=>{if(recorded.current)return;recorded.current=true;trackToolUsage(toolId,"calculator","run","ko");},700);};
- const usage=useMemo(()=>({changed:schedule,commit:schedule}),[toolId]);
+ const schedule=()=>{if(recorded.current)return;if(timer.current)clearTimeout(timer.current);timer.current=setTimeout(()=>{timer.current=null;if(recorded.current)return;recorded.current=true;trackToolUsage(toolId,"calculator","run","ko");},700);};
+ const commit=()=>{if(recorded.current)return;if(timer.current){clearTimeout(timer.current);timer.current=null;}recorded.current=true;trackToolUsage(toolId,"calculator","run","ko");};
+ const usage=useMemo(()=>({changed:schedule,commit}),[toolId]);
+ useEffect(()=>{const flushPending=()=>commit();window.addEventListener("pagehide",flushPending);return()=>window.removeEventListener("pagehide",flushPending);},[toolId]);
  const pageUrl = `https://utilwise.kr${pathname}`;
  const structuredData = {
   "@context": "https://schema.org",
