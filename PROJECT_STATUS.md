@@ -1,3 +1,9 @@
+## 2026-12-13 Google AdSense 사이트 소유권 코드 재등록
+- 사용자가 제공한 AdSense 코드(게시자 ID: `ca-pub-4474701368810632`)를 `app/layout.tsx`의 공통 `<head>`에 등록하도록 수정.
+- Next.js 루트 레이아웃에 `next/script`의 `beforeInteractive` 전략을 사용해 한국어·영어를 포함한 전체 페이지에 공통 적용.
+- 기존 Naver 사이트 인증 및 SEO metadata, 방문자 추적 기능은 유지.
+- **검증 상태:** 코드 수정 후 CI 빌드와 실제 페이지 HTML의 head 삽입 여부, Cloudflare 운영 배포를 확인해야 함.
+
 ## 2026-12-13 기존 Google AdSense 태그 제거
 - `app/layout.tsx`의 기존 `adsbygoogle.js` 스크립트 로드 및 `next/script` import를 제거.
 - Naver 사이트 인증, SEO 메타데이터, 공통 레이아웃 및 방문자 추적 기능은 유지.
