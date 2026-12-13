@@ -8,7 +8,7 @@ let flushing=false;
 function readQueue():UsagePayload[]{
  try{const raw=localStorage.getItem(STORAGE_KEY);const parsed=raw?JSON.parse(raw):[];return Array.isArray(parsed)?parsed.filter((x:any)=>x&&typeof x.eventId==="string"&&typeof x.toolId==="string").slice(-100):[];}catch{return [];}
 }
-function writeQueue(queue:UsagePayload[]){try{localStorage.setItem(STORAGE_KEY,JSON.stringify(queue.slice(-100)));}catch{/* Storage may be disabled; the immediate request is still attempted. */}}
+function writeQueue(queue:UsagePayload[]):boolean{try{localStorage.setItem(STORAGE_KEY,JSON.stringify(queue.slice(-100)));return true;}catch{return false;}}
 async function flushQueue(){
  if(flushing||typeof window==="undefined")return;
  flushing=true;
@@ -44,7 +44,7 @@ export function trackToolUsage(toolId:string,category:UsageCategory,eventType:Us
  const item:UsagePayload={eventId,toolId,category,eventType,locale};
  const queue=readQueue();
  queue.push(item);
- writeQueue(queue);
+ if(!writeQueue(queue)){void fetch(ENDPOINT,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(item),keepalive:true,credentials:"same-origin"}).catch(()=>{});return;}
  void flushQueue();
 }
 export function trackToolUsageStart(toolId:string,category:UsageCategory,locale:"ko"|"en"="ko"){
