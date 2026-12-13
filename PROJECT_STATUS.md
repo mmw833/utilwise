@@ -1394,3 +1394,13 @@
 
 - 추가 점검: 기존 `check-visitor-analytics.mjs`가 24H/browserMap 기준을 강제하고 있어 TODAY/hourly pageViews 기준으로 테스트 스크립트도 함께 갱신. Cloudflare 시간별 집계 쿼리는 `sum { pageViews }` 형태로 단순화하고 중복 집계 코드를 제거.
 - GitHub 커밋 상태/Actions 조회 결과 해당 커밋의 자동 워크플로 실행이 확인되지 않아 빌드 성공으로 간주하지 않음. PR #72는 빌드 검증 전 상태 유지.
+
+## 2026-12-13 도구 사용량 수집 안정성 개선 (검증 대기)
+
+- 작업 브랜치: `fix/tool-usage-tracking`.
+- `lib/analytics/tool-usage.ts`에 브라우저 localStorage 기반 이벤트 대기열을 추가. 전송 실패 시 이벤트 메타데이터를 보존하고 온라인 복귀, 페이지 재진입, 탭 복귀 시 재전송한다.
+- 페이지 이탈 시 sendBeacon 보조 전송을 시도하며, 대기열은 서버 응답 확인 전 제거하지 않는다. 기존 UUID event_id 및 D1 `INSERT OR IGNORE`를 이용해 재전송 중복 저장을 방지한다.
+- 브라우저 저장소 사용이 불가능하면 즉시 fetch 전송으로 폴백한다.
+- 한국어·영어 계산기는 입력 변경뿐 아니라 클릭, 포커스 이탈, 페이지 이탈 시에도 최초 사용 이벤트를 즉시 확정하도록 개선했다. 같은 페이지의 중복 이벤트는 기존대로 1회만 기록한다.
+- 기존 D1 데이터 구조 및 과거 기록은 변경하지 않았으며 개인정보 수집 항목도 추가하지 않았다.
+- **검증 대기:** analytics 구조 검사, GitHub Actions 빌드, Preview Worker/D1 실전송, 재전송·중복 방지·비관리자 401·PC/모바일·한/영 검증. 운영 main 병합 및 배포 전.
