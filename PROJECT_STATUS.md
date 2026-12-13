@@ -1,3 +1,9 @@
+## 2026-12-13 기존 Google AdSense 태그 제거
+- `app/layout.tsx`의 기존 `adsbygoogle.js` 스크립트 로드 및 `next/script` import를 제거.
+- Naver 사이트 인증, SEO 메타데이터, 공통 레이아웃 및 방문자 추적 기능은 유지.
+- 새 AdSense 코드를 발급받아 재등록하기 전까지 사이트 공통 레이아웃에서 기존 게시자 ID를 불러오지 않도록 정리. `ads.txt` 등 별도 파일은 기존 저장소에서 발견되지 않아 변경하지 않음.
+- **검증 상태:** 코드 변경 및 정적 문자열 확인 완료. GitHub Actions 빌드 및 실제 운영 반영은 PR 검증/병합 후 확인 필요.
+
 ## 2026-11-29 방문자 TODAY/TOTAL 페이지뷰 누락 방지 (PR #79 Build Check 통과, 운영 검증 대기)
 - 원인: 기존 TODAY는 `httpRequests1hGroups.sum.browserMap.pageViews`만 브라우저별 합산해 Cloudflare 전체 `pageViews`와 차이가 날 수 있었고, 1시간 단위 집계라 시간 경계와 데이터 지연에 더 둔감했음.
 - 수정: TODAY를 `httpRequests1hGroups.sum.pageViews`로 변경해 UTC 기준 최근 24시간의 완료된 UTC 1시간 버킷 24개를 직접 합산. 브라우저 분류 여부에 따른 누락을 방지하고 현재 진행 중인 시간은 제외.
