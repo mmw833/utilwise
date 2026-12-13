@@ -794,3 +794,9 @@ npx wrangler secret put ADMIN_SESSION_SECRET
 - 이미지/PDF/QR/OCR/텍스트/음성 등 주요 온라인 도구는 변환·생성·인식 성공 또는 결과 다운로드 시 `run` 이벤트를 전송한다. 이벤트에는 기능 ID/카테고리/언어만 포함한다.
 - CI의 구조 검사와 Next.js production build, Preview OpenNext build 및 D1 migration/Worker 배포/한·영 블로그 smoke test까지 통과했다. 관리자 UI 로그인과 실제 통계 이벤트 집계는 별도 브라우저 확인이 필요하다.
 - 로컬 검증: `npm run check:tool-usage-analytics`, `npm run build`; D1 migration 적용 후 Preview에서 API 및 관리자 UI를 테스트한다.
+
+
+## Google AdSense 사이트 소유권 스크립트
+- Google에서 발급한 AdSense 스크립트는 `app/layout.tsx`의 루트 공통 `<head>`에 한 번만 등록한다.
+- 현재 등록 코드의 게시자 ID는 `ca-pub-4474701368810632`이며 `next/script`의 `beforeInteractive` 전략을 사용한다.
+- 개별 페이지에 중복 삽입하지 않는다. 변경 후 빌드, 실제 페이지 소스의 `<head>` 내 스크립트 존재, Cloudflare 운영 배포를 확인한다.
