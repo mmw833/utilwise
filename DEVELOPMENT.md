@@ -1,3 +1,8 @@
+## Google AdSense 코드 관리 (2026-12-13)
+- AdSense 로더 스크립트는 사이트 공통 레이아웃 `app/layout.tsx`에서 관리한다.
+- 2026-12-13 기준 기존 게시자 ID의 로더 스크립트는 제거되어 있다. 새 AdSense 코드를 발급받으면 Google이 제공한 최신 코드를 확인한 뒤 이 위치에 추가한다.
+- Naver 사이트 인증 및 나머지 SEO metadata는 AdSense 코드와 별개이므로 유지한다.
+
 ## 방문자 통계: 페이지뷰 기준 (2026-11-29)
 - 홈 헤더 TODAY는 Cloudflare GraphQL `httpRequests1hGroups.sum.pageViews`를 사용한다. UTC 기준 최근 24개 완료 시간 버킷을 조회하며, 현재 진행 중인 시간은 제외한다.
 - `sum.pageViews` 전체 값을 직접 합산해 `browserMap`에 분류된 브라우저만 집계하는 누락 가능성을 제거한다. 페이지뷰는 Cloudflare가 정의한 성공한 HTML 요청이며 새로고침과 반복 방문을 포함한다.
