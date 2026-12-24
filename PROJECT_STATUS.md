@@ -1,3 +1,9 @@
+## 2026-12-24 Cloudflare 배포 후 선택 캐시 정리 오류 대응 PR
+- Production Deploy의 OpenNext 빌드, D1 migration, Worker 배포는 성공했지만 선택적 favicon 캐시 purge가 Cloudflare API 401로 실패해 workflow 전체가 실패로 표시되는 문제를 확인.
+- Worker 배포 성공 여부와 선택적 favicon 캐시 purge를 분리. purge 실패/토큰 누락은 warning으로 남기고 workflow를 성공 처리하도록 변경.
+- 실제 캐시 purge 권한 문제를 해결하는 것은 아님. 정확한 캐시 정리를 위해 GitHub CLOUDFLARE_API_TOKEN에 해당 Zone의 Cache Purge 권한을 부여해야 함.
+- PR에서 Build Check 및 배포 workflow 검증 후 병합 예정. 기존 애플리케이션 코드 및 D1 데이터는 변경하지 않음.
+
 ## 2026-12-24 영문 연봉 실수령액 계산기 2027년 기준 반영
 - 영문 `/en/salary` 계산기의 국민연금 근로자 부담률을 5.0%로 변경하고 장기요양보험료를 건강보험료의 13.90%로 수정.
 - 2027년 계산 설명, 보험료율 안내, FAQ 및 공식 기관 출처를 추가.
