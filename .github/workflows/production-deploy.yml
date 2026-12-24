@@ -43,19 +43,25 @@ jobs:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           CLOUDFLARE_ACCOUNT_ID: 22d2885f057f1bde31d4638a26c107bb
         run: npx wrangler deploy --config wrangler.jsonc
-      - name: Purge stale favicon cache
+      - name: Purge stale favicon cache (non-blocking)
         env:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           CLOUDFLARE_ZONE_ID: caad14f3d32670b5acd9d2c7d2417f4b
         run: |
           if [ -z "$CLOUDFLARE_API_TOKEN" ]; then
-            echo "::error::CLOUDFLARE_API_TOKEN repository secret is missing."
-            exit 1
+            echo "::warning::Cache purge skipped: CLOUDFLARE_API_TOKEN repository secret is missing."
+            exit 0
           fi
-          response="$(curl --fail-with-body --silent --show-error --retry 2 --retry-all-errors \
+          if ! response="$(curl --fail-with-body --silent --show-error --retry 2 --retry-all-errors \
             "https://api.cloudflare.com/client/v4/zones/$CLOUDFLARE_ZONE_ID/purge_cache" \
             -H "Authorization: Bearer $CLOUDFLARE_API_TOKEN" \
             -H "Content-Type: application/json" \
-            --data '{"files":["https://utilwise.kr/favicon.ico"]}')"
-          echo "$response" | jq -e '.success == true' >/dev/null
+            --data '{"files":["https://utilwise.kr/favicon.ico"]}' 2>&1)"; then
+            echo "::warning::Worker deployment succeeded, but optional favicon cache purge failed. Check the token's Zone Cache Purge permission. Details: $response"
+            exit 0
+          fi
+          if ! echo "$response" | jq -e '.success == true' >/dev/null; then
+            echo "::warning::Worker deployment succeeded, but Cloudflare did not confirm the optional favicon cache purge."
+            exit 0
+          fi
           echo "Purged cached response for https://utilwise.kr/favicon.ico"
