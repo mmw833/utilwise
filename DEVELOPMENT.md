@@ -820,3 +820,9 @@ npx wrangler secret put ADMIN_SESSION_SECRET
 - 국민연금 기준소득월액 하한·상한 41만~659만원은 2026-07-01~2027-06-30 적용.
 - 월 소득세·지방소득세는 개인별 원천징수 조건 차이로 사용자가 직접 입력하며, 기본값 0원은 면세를 의미하지 않는다.
 - 연도별 보험료율 변경 시 공식 기관 자료를 확인하고 계산 로직, 설명, 메타데이터, 업데이트 일자를 함께 갱신한다.
+
+
+## Cloudflare Production Deploy 캐시 정리 단계
+- OpenNext 빌드, D1 migration, Worker deploy는 핵심 배포 단계다.
+- favicon cache purge는 배포 후 선택 작업이며 실패해도 이미 성공한 Worker 배포를 실패로 표시하지 않도록 warning 처리한다.
+- 실제 purge 권한은 GitHub Actions secret CLOUDFLARE_API_TOKEN이 해당 Zone의 Cache Purge 권한을 갖는지 별도로 확인한다. Warning 처리만으로 캐시가 삭제되는 것은 아니다.
