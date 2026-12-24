@@ -800,3 +800,10 @@ npx wrangler secret put ADMIN_SESSION_SECRET
 - Google에서 발급한 AdSense 스크립트는 `app/layout.tsx`의 루트 공통 `<head>`에 한 번만 등록한다.
 - 현재 등록 코드의 게시자 ID는 `ca-pub-4474701368810632`이며 `next/script`의 `beforeInteractive` 전략을 사용한다.
 - 개별 페이지에 중복 삽입하지 않는다. 변경 후 빌드, 실제 페이지 소스의 `<head>` 내 스크립트 존재, Cloudflare 운영 배포를 확인한다.
+
+
+## PDF 도구 안내 콘텐츠 (2026-12-24)
+- PDF 도구 안내는 components/PDFGuide.tsx에서 관리하며 merge, split, rotate, organize, images, compress 모드별 한국어·영어 콘텐츠를 제공한다.
+- 각 페이지는 해당 모드와 언어를 명시해 사용 절차, 기능별 제한, FAQ 및 관련 도구 링크를 렌더링한다.
+- 안내는 components/PDFTools.tsx의 실제 동작과 일치해야 한다. 특히 PDF 압축은 메타데이터 제거와 구조 최적화이며 스캔 이미지 재인코딩/해상도 변경을 수행하지 않는다.
+- PDF 처리 및 이미지 데이터는 브라우저 내에서 유지하며 서버 업로드 기능을 추가하지 않는다.
